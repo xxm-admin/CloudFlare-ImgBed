@@ -10,6 +10,7 @@ import {
     resolveWebDAVCredentials,
 } from "../../../utils/metadata/channelCredentials.js";
 import { cleanPersistedMetadata } from "../../../utils/metadata/metadataSecurity.js";
+import { protectUploads } from '../../../../quota-guard/runtime.mjs';
 
 export async function onRequest(context) {
     const { request, env, params, waitUntil } = context;
@@ -131,6 +132,15 @@ export async function onRequest(context) {
 
 // 移动单个文件的核心函数
 async function moveFile(env, fileId, newFileId, cdnUrl, url) {
+    const protection = protectUploads(env);
+    if (!protection) return moveProtectedFile(env, fileId, newFileId, cdnUrl, url);
+    try {
+        await protection.hold([fileId, newFileId]);
+        return await moveProtectedFile({ ...env, img_r2: protection.bucket }, fileId, newFileId, cdnUrl, url);
+    } finally { await protection.release(); }
+}
+
+async function moveProtectedFile(env, fileId, newFileId, cdnUrl, url) {
     try {
         const db = getDatabase(env);
 

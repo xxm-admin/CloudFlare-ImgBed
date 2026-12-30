@@ -16,9 +16,14 @@ import { WebDAVAPI } from "../utils/storage/webdavAPI";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getDatabase } from '../utils/databaseAdapter.js';
 import { resolveUploadExpiry } from '../utils/fileExpiryService.js';
+import { withUploadProtection } from '../../quota-guard/runtime.mjs';
 
 
 export async function onRequest(context) {  // Contents of context object
+    return withUploadProtection(context, handleProtectedUpload);
+}
+
+async function handleProtectedUpload(context) {
     const { request, env, params, waitUntil, next, data } = context;
 
     // 解析请求的URL，存入 context

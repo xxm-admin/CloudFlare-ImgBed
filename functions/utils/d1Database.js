@@ -22,12 +22,18 @@ D1Database.prototype.putFile = function(fileId, value, options) {
     var extractedFields = this.extractMetadataFields(metadata);
     
     var stmt = this.db.prepare(
-        'INSERT OR REPLACE INTO files (' +
+        'INSERT INTO files (' +
         'id, value, metadata, file_name, file_type, file_size, ' +
         'upload_ip, upload_address, list_type, timestamp, ' +
         'label, directory, channel, channel_name, ' +
         'tg_file_id, tg_chat_id, tg_bot_token, is_chunked' +
-        ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(id) DO UPDATE SET ' +
+        'value=excluded.value, metadata=excluded.metadata, file_name=excluded.file_name, ' +
+        'file_type=excluded.file_type, file_size=excluded.file_size, upload_ip=excluded.upload_ip, ' +
+        'upload_address=excluded.upload_address, list_type=excluded.list_type, timestamp=excluded.timestamp, ' +
+        'label=excluded.label, directory=excluded.directory, channel=excluded.channel, channel_name=excluded.channel_name, ' +
+        'tg_file_id=excluded.tg_file_id, tg_chat_id=excluded.tg_chat_id, tg_bot_token=excluded.tg_bot_token, is_chunked=excluded.is_chunked'
     );
     
     return stmt.bind(
