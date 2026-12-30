@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS files (
     tg_chat_id TEXT,
     tg_bot_token TEXT,
     is_chunked BOOLEAN DEFAULT FALSE,
-    tags TEXT, 
+    tags TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
@@ -62,19 +62,19 @@ CREATE INDEX IF NOT EXISTS idx_settings_category ON settings(category);
 
 CREATE INDEX IF NOT EXISTS idx_other_data_type ON other_data(type);
 
-CREATE TRIGGER IF NOT EXISTS update_files_updated_at 
+CREATE TRIGGER IF NOT EXISTS update_files_updated_at
     AFTER UPDATE ON files
     BEGIN
         UPDATE files SET updated_at = CURRENT_TIMESTAMP WHERE id = NEW.id;
     END;
 
-CREATE TRIGGER IF NOT EXISTS update_settings_updated_at 
+CREATE TRIGGER IF NOT EXISTS update_settings_updated_at
     AFTER UPDATE ON settings
     BEGIN
         UPDATE settings SET updated_at = CURRENT_TIMESTAMP WHERE key = NEW.key;
     END;
 
-CREATE TRIGGER IF NOT EXISTS update_other_data_updated_at 
+CREATE TRIGGER IF NOT EXISTS update_other_data_updated_at
     AFTER UPDATE ON other_data
     BEGIN
         UPDATE other_data SET updated_at = CURRENT_TIMESTAMP WHERE key = NEW.key;
