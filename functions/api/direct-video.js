@@ -17,7 +17,8 @@ export async function onRequest(context){
   const raw=parts[0].replace(/-/g,'+').replace(/_/g,'/');data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))));
  }catch{return response(401,'直传授权无效',origin)}
  if(data.origin!==origin||!origin||!Number.isSafeInteger(data.expires)||data.expires<Date.now()||data.expires>Date.now()+16*60000)return response(401,'直传授权已过期或来源不一致',origin);
- if(!/^videos\/[a-f0-9]{32}$/.test(data.folder||'')||!/^[a-f0-9]{64}\.(mp4|webm|mov)$/.test(data.name||'')||!['video/mp4','video/webm','video/quicktime'].includes(data.mime)||typeof data.id!=='string'||!Number.isSafeInteger(data.size)||data.size<1||data.size>200*1024*1024||data.count!==Math.ceil(data.size/CHUNK))return response(401,'直传范围无效',origin);
+ const image=String(data.mime).startsWith('image/'),extensions={'video/mp4':'.mp4','video/webm':'.webm','video/quicktime':'.mov','image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp'};
+ if(!Object.hasOwn(extensions,data.mime)||!new RegExp('^'+(image?'generated':'videos')+'/[a-f0-9]{32}$').test(data.folder||'')||!/^[a-f0-9]{64}\.(mp4|webm|mov|png|jpg|webp)$/.test(data.name||'')||!data.name.endsWith(extensions[data.mime])||typeof data.id!=='string'||!Number.isSafeInteger(data.size)||data.size<1||data.size>(image?20:200)*1024*1024||data.count!==Math.ceil(data.size/CHUNK))return response(401,'直传范围无效',origin);
  const index=Number(request.headers.get('X-Part-Index'));
  if(!request.headers.has('X-Part-Index')||!Number.isInteger(index)||index<0||index>=data.count)return response(400,'视频分块序号无效',origin);
  const expected=Math.min(CHUNK,data.size-index*CHUNK),reader=request.body?.getReader();

@@ -11,3 +11,10 @@ test('direct edge upload accepts only the exact signed destination and bounded r
  for(const input of [context(token({expires:Date.now()-1})),context(token(),{Origin:'https://evil.test'}),context(token({folder:'other-owner'})),context('invalid')])assert.equal((await onRequest(input)).status,401);
  assert.equal(calls,1);delete globalThis.directVideoTestUpload;
 });
+test('image capabilities cannot cross MIME, directory or size boundaries',async()=>{
+ let calls=0;globalThis.directVideoTestUpload=async c=>{calls++;assert.equal(new URL(c.request.url).searchParams.get('uploadFolder'),'generated/'+'a'.repeat(32));return Response.json({success:true});};
+ const image={folder:'generated/'+'a'.repeat(32),name:'b'.repeat(64)+'.webp',mime:'image/webp'};
+ assert.equal((await onRequest(context(token(image)))).status,200);
+ for(const change of [{folder:'videos/'+'a'.repeat(32)},{name:'b'.repeat(64)+'.mp4'},{size:21*1024*1024,count:3}])assert.equal((await onRequest(context(token({...image,...change})))).status,401);
+ assert.equal(calls,1);delete globalThis.directVideoTestUpload;
+});
