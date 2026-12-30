@@ -1,5 +1,5 @@
 import {onRequest as upload} from '../upload/index.js';
-const CHUNK=4*1024*1024;
+const CHUNK=8*1024*1024;
 function cors(origin){return{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type, X-Part-Index','Access-Control-Max-Age':'600','Cache-Control':'no-store','Vary':'Origin'};}
 function response(status,message,origin='null'){return Response.json({success:false,message},{status,headers:cors(origin)});}
 export async function onRequest(context){
