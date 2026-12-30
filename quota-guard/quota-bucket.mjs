@@ -39,7 +39,11 @@ export function quotaBucket(env,{now=()=>Date.now()}={}){
   if(name==='resumeMultipartUpload')return(...args)=>multipart(target.resumeMultipartUpload(...args));
   if(name==='createMultipartUpload')return async(...args)=>{await consume('A');return multipart(await target.createMultipartUpload(...args));};
   const value=Reflect.get(target,name,target);
-  const kind={put:'A',list:'A',get:'B',head:'B'}[name];
+  // Legacy upload code compares the binding with an empty string. Preserve
+  // ordinary object coercion; these methods never issue storage requests.
+  if(name===Symbol.toPrimitive||name==='valueOf'||name==='toString')return typeof value==='function'?value.bind(target):value;
+  const operations={put:'A',list:'A',get:'B',head:'B'};
+  const kind=Object.hasOwn(operations,name)?operations[name]:undefined;
   if(kind)return async(...args)=>{await consume(kind);return value.apply(target,args);};
   if(name==='delete')return value.bind(target); // DeleteObject is free; cleanup must remain available.
   if(typeof value==='function')return()=>{throw error('IMAGE_QUOTA_UNSUPPORTED_OPERATION',503);};
