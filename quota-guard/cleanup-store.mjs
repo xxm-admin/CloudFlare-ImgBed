@@ -1,6 +1,6 @@
 const TIME="coalesce(timestamp,CAST(json_extract(metadata,'$.TimeStamp') AS INTEGER))";
 const SIZE="CAST(json_extract(metadata,'$.FileSizeBytes') AS INTEGER)";
-const IMAGES="coalesce(channel,json_extract(metadata,'$.Channel'))='CloudflareR2' AND coalesce(file_type,json_extract(metadata,'$.FileType')) LIKE 'image/%'";
+const IMAGES="coalesce(channel,json_extract(metadata,'$.Channel'))='CloudflareR2' AND (coalesce(file_type,json_extract(metadata,'$.FileType')) LIKE 'image/%' OR coalesce(file_type,json_extract(metadata,'$.FileType')) LIKE 'video/%')";
 const TTL=10*60*1000;
 export class CleanupStore {
  constructor(db,{now=()=>Date.now(),id=()=>crypto.randomUUID()}={}){this.db=db;this.now=now;this.id=id;}
