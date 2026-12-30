@@ -4,7 +4,7 @@ pages_build_output_dir = "frontend-dist"
 compatibility_date = "2026-12-30"
 
 [env.production.vars]
-IMAGE_QUOTA_ENABLED = "false"
+IMAGE_QUOTA_ENABLED = "true"
 CLOUDFLARE_ACCOUNT_ID = "896f0244f448ef4884dc0090fb0df75c"
 IMAGE_GUARD_ENABLED = "true"
 IMAGE_GUARD_RESOURCE_ID = "merchantdesk-images:569b4de5-723a-473b-b224-903f4c139350"
