@@ -41,7 +41,7 @@ async function handleProtectedUpload(context) {
 
     // 鉴权
     const requiredPermission = 'upload';
-    if (!await userAuthCheck(env, url, request, requiredPermission)) {
+    if (context.data?.directVideoAuthorized !== true && !await userAuthCheck(env, url, request, requiredPermission)) {
         return UnauthorizedResponse('Unauthorized');
     }
 
