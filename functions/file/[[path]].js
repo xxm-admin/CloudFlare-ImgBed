@@ -1,4 +1,6 @@
 import { createS3Client } from '../utils/storage/s3Client.js';
+import { withUploadProtection } from '../../quota-guard/runtime.mjs';
+import { quotaFailureResponse } from '../../quota-guard/quota-bucket.mjs';
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { fetchSecurityConfig } from "../utils/sysConfig";
 import { TelegramAPI } from "../utils/storage/telegramAPI";
@@ -33,6 +35,11 @@ import {
 
 
 export async function onRequest(context) {  // Contents of context object
+    try { return await withUploadProtection(context, handleProtectedRead); }
+    catch (error) { if (error.code?.startsWith('IMAGE_QUOTA_')) return quotaFailureResponse(error); throw error; }
+}
+
+async function handleProtectedRead(context) {
     const {
         request, // same as existing Worker API
         env, // same as existing Worker API
@@ -782,6 +789,7 @@ async function handleR2File(context, fileId, encodedFileName, fileType) {
             headers,
         });
     } catch (error) {
+        if (error.code?.startsWith('IMAGE_QUOTA_')) return quotaFailureResponse(error);
         return new Response(`Error: Failed to fetch from R2 - ${error.message}`, { status: 500 });
     }
 }

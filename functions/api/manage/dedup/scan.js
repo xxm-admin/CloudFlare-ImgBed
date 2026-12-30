@@ -7,6 +7,7 @@
  * 读取异常、跳过文件、超时或索引变化均标记为不完整；其他渠道报告为不可读。
  */
 import { getDatabase } from '../../../utils/databaseAdapter.js';
+import {quotaBucket} from '../../../../quota-guard/quota-bucket.mjs';
 
 class ScanTimeoutError extends Error {
     constructor() {
@@ -72,7 +73,7 @@ async function readRecordBytes(env, fileId, meta, maxFileBytes, deadline) {
         let obj;
         try {
             obj = await withDeadline(() => {
-                pending = Promise.resolve(env.img_r2.get(fileId));
+                pending = Promise.resolve(quotaBucket(env).get(fileId));
                 return pending;
             }, deadline);
         } catch (err) {

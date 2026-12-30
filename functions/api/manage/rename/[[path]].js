@@ -11,6 +11,8 @@ import {
 } from "../../../utils/metadata/channelCredentials.js";
 import { cleanPersistedMetadataInPlace } from "../../../utils/metadata/metadataSecurity.js";
 import { buildFileMetadataForManagement } from "../../../utils/metadata/metadataView.js";
+import {withUploadProtection} from '../../../../quota-guard/runtime.mjs';
+import {quotaFailureResponse} from '../../../../quota-guard/quota-bucket.mjs';
 
 // CORS 跨域响应头
 const corsHeaders = {
@@ -21,6 +23,11 @@ const corsHeaders = {
 };
 
 export async function onRequest(context) {
+    try { return await withUploadProtection(context, handleProtectedRename); }
+    catch (error) { if(error.code?.startsWith('IMAGE_QUOTA_'))return quotaFailureResponse(error); throw error; }
+}
+
+async function handleProtectedRename(context) {
     const { request, env, params, waitUntil } = context;
 
     // OPTIONS 预检请求
@@ -83,6 +90,7 @@ export async function onRequest(context) {
 
         // 路径安全处理
         const newFileId = sanitizeUploadFolder(body.newFileId.trim());
+        await context.imageProtection?.hold([fileId, newFileId]);
 
         const url = new URL(request.url);
         const db = getDatabase(env);
@@ -193,6 +201,7 @@ export async function onRequest(context) {
         });
 
     } catch (error) {
+        if(error.code?.startsWith('IMAGE_QUOTA_'))return quotaFailureResponse(error);
         console.error('Error renaming file:', error);
         return new Response(JSON.stringify({
             success: false,

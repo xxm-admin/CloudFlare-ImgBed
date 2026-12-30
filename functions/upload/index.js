@@ -17,10 +17,12 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getDatabase } from '../utils/databaseAdapter.js';
 import { resolveUploadExpiry } from '../utils/fileExpiryService.js';
 import { withUploadProtection } from '../../quota-guard/runtime.mjs';
+import { quotaFailureResponse } from '../../quota-guard/quota-bucket.mjs';
 
 
 export async function onRequest(context) {  // Contents of context object
-    return withUploadProtection(context, handleProtectedUpload);
+    try { return await withUploadProtection(context, handleProtectedUpload); }
+    catch (error) { if (error.code?.startsWith('IMAGE_QUOTA_')) return quotaFailureResponse(error); throw error; }
 }
 
 async function handleProtectedUpload(context) {

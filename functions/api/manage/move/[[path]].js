@@ -11,6 +11,7 @@ import {
 } from "../../../utils/metadata/channelCredentials.js";
 import { cleanPersistedMetadata } from "../../../utils/metadata/metadataSecurity.js";
 import { protectUploads } from '../../../../quota-guard/runtime.mjs';
+import {quotaFailureResponse} from '../../../../quota-guard/quota-bucket.mjs';
 
 export async function onRequest(context) {
     const { request, env, params, waitUntil } = context;
@@ -93,6 +94,7 @@ export async function onRequest(context) {
             }));
 
         } catch (e) {
+            if(e.code?.startsWith('IMAGE_QUOTA_'))return quotaFailureResponse(e);
             return new Response(JSON.stringify({
                 success: false,
                 error: e.message
@@ -123,6 +125,7 @@ export async function onRequest(context) {
             newFileId: newFileId
         }));
     } catch (e) {
+        if(e.code?.startsWith('IMAGE_QUOTA_'))return quotaFailureResponse(e);
         return new Response(JSON.stringify({
             success: false,
             error: e.message
@@ -207,6 +210,7 @@ async function moveProtectedFile(env, fileId, newFileId, cdnUrl, url) {
 
         return true;
     } catch (e) {
+        if(e.code?.startsWith('IMAGE_QUOTA_'))throw e;
         console.error('Move file failed:', e);
         return false;
     }

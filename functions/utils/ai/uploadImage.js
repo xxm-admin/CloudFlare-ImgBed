@@ -9,6 +9,7 @@ import {
     resolveHuggingFaceCredentials, resolveWebDAVCredentials,
 } from '../metadata/channelCredentials.js';
 import { getDatabase } from '../databaseAdapter.js';
+import {quotaBucket} from '../../../quota-guard/quota-bucket.mjs';
 
 export const MAX_UPLOAD_IMAGE_BYTES = 20 * 1024 * 1024;
 const CHANNELS = new Set(['CloudflareR2', 'S3', 'Telegram', 'TelegramNew', 'Discord', 'HuggingFace', 'WebDAV']);
@@ -108,7 +109,7 @@ export async function readUploadImage(context, fileId, record, signal) {
         // This is the same multipart file consumed by the successful upload, not a separate client field.
         await consume(file.stream(), file.size);
     } else if (metadata.Channel === 'CloudflareR2') {
-        const object = await waitForImageOperation(context.env.img_r2.get(fileId), signal, value => cancelBody(value?.body));
+        const object = await waitForImageOperation(quotaBucket(context.env).get(fileId), signal, value => cancelBody(value?.body));
         if (!object) throw new Error('IMAGE_NOT_FOUND');
         await consume(object.body, object.size);
     } else {

@@ -2,6 +2,7 @@ import {CleanupStore} from './cleanup-store.mjs';
 import {runCleanup} from './cleanup-runner.mjs';
 import {lockUploads} from './upload-lock.mjs';
 import {verifyUploadProtocol} from './protocol.mjs';
+import {quotaBucket} from './quota-bucket.mjs';
 
 export function enabled(env){return env.IMAGE_GUARD_ENABLED==='true';}
 export function cleanupResources(env){
@@ -16,14 +17,15 @@ export async function maintainImages(env,{fetchImpl=fetch}={}){
  return runCleanup({...cleanupResources(env),dryRun});
 }
 export function protectUploads(env){
- if(!enabled(env))return null;
+ if(!enabled(env)&&env.IMAGE_QUOTA_ENABLED!=='true')return null;
  const {store,bucket}=cleanupResources(env);
- return lockUploads(bucket,store);
+ const limited=quotaBucket({...env,img_r2:bucket});
+ return enabled(env)?lockUploads(limited,store):{bucket:limited,hold:async()=>{},release:async()=>{}};
 }
 export async function withUploadProtection(context,handler){
  const protection=protectUploads(context.env);
  if(!protection)return handler(context);
  // Never mutate the shared Cloudflare env object across concurrent requests.
- try{return await handler({...context,env:{...context.env,img_r2:protection.bucket}});}
+ try{return await handler({...context,env:{...context.env,img_r2:protection.bucket},imageProtection:protection});}
  finally{await protection.release();}
 }
